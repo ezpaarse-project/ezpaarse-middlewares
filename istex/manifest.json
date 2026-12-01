@@ -8,6 +8,12 @@
     },
     {
       "name": "istex-throttle"
+    },
+    {
+      "name": "istex-paquet-size"
+    },
+    {
+      "name": "istex-max-attempts"
     }
   ]
 }

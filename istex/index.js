@@ -6,7 +6,6 @@ const cache = ezpaarse.lib('cache')('istex');
 
 const tiffCorpus = new Set(['EEBO', 'ECCO']);
 
-
 const fields = [
   'publicationDate',
   'copyrightDate',
@@ -51,6 +50,9 @@ module.exports = function () {
 
   if (isNaN(bufferSize)) {
     bufferSize = 1000;
+  }
+  if (isNaN(maxAttempts)) {
+    maxAttempts = 5;
   }
 
   const buffer = [];
