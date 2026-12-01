@@ -27,15 +27,18 @@ module.exports = function () {
   // Maximum number of trials before passing the EC in error
   let maxAttempts = parseInt(req.header('openalex-max-attempts'));
   // use Inist-CNRS gateway
-  let useGateway = parseInt(req.header('openalex-use-gateway'));
+  let useGateway = req.header('openalex-use-gateway');
   // host of Inist-CNRS gateway
-  let baseurlInistGateway = parseInt(req.header('openalex-baseurl-gateway'));
+  let baseurlInistGateway = req.header('openalex-baseurl-gateway');
   // API key for Inist-CNRS gateway
-  let apiKeyGateway = parseInt(req.header('openalex-apikey-gateway'));
+  let apiKeyGateway = req.header('openalex-apikey-gateway');
 
-  if (!/\.inist\.fr$/i.test(baseurlInistGateway)) {
-    throw new Error(`Invalid gateway host "${baseurlInistGateway}": expected an inist.fr domain`);
+  const { hostname } = new URL(baseurlInistGateway);
+
+  if (!/(^|\.)inist\.fr$/i.test(hostname)) {
+    throw new Error(`Invalid gateway host "${hostname}": expected an inist.fr domain`);
   }
+
   if (!baseurlInistGateway) { baseurlInistGateway = 'https://openalex.inist.fr'; }
   if (isNaN(packetSize)) { packetSize = 100; }
   if (isNaN(bufferSize)) { bufferSize = 1000; }
@@ -157,7 +160,8 @@ module.exports = function () {
    * @param {Object} result the document used to enrich the EC
    */
   function enrichEc(ec, result) {
-    const isOa = result.open_access.is_oa;
+    const isOa = result && result.open_access && result.open_access.is_oa;
+    const oaStatus = result && result.open_access && result.open_access.oa_status || '';
 
     const journalIsInDoaj = result && result.best_oa_location && result.best_oa_location.source
       && result.best_oa_location.source.is_in_doaj;
@@ -173,7 +177,7 @@ module.exports = function () {
     ec.publication_date = result.publication_date || '';
     ec.language = result.language || '';
     ec.is_oa = typeof isOa === 'boolean' ? isOa : undefined;
-    ec.oa_status = result.open_access.oa_status || '';
+    ec.oa_status = oaStatus || '';
     ec.journal_is_in_doaj = typeof journalIsInDoaj === 'boolean' ? journalIsInDoaj : undefined;
     ec.issnl = issnl || '';
     ec.type = result.type || '';
@@ -188,10 +192,11 @@ module.exports = function () {
     report.inc('general', 'openalex-queries');
 
     return new Promise((resolve, reject) => {
+      const uri = useGateway
+        ? `${baseurlInistGateway}/gateway/openalex/works` : 'https://api.openalex.org/works';
       const options = {
         method: 'GET',
-        uri: useGateway ? `${baseurlInistGateway}/gateway/openalex`
-          : 'https://api.openalex.org/works',
+        uri,
         json: true,
         qs: { filter: `doi:${dois.join('|')}` },
         headers: {},

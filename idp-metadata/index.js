@@ -91,7 +91,7 @@ module.exports = function () {
   function updateIDPList() {
     const optionsIdP = {
       method: 'GET',
-      uri: `https://pub.federation.renater.fr/metadata/renater/main/main-idps-renater-metadata.xml`
+      uri: `https://pub.federation.renater.fr/metadata/fer/idps.xml`,
     };
 
     return new Promise((resolve, reject) => {
